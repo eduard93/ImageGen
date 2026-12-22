@@ -238,12 +238,14 @@ body {
   position: fixed; inset: 0; z-index: 200;
   background: rgba(0, 0, 0, .85);
   display: flex; align-items: center; justify-content: center;
-  padding: 24px; cursor: zoom-out;
+  padding: 24px; overflow: hidden;
 }
 .lightbox img {
   max-width: 92vw; max-height: 92vh; border-radius: 8px;
   box-shadow: 0 12px 48px rgba(0, 0, 0, .6);
+  cursor: zoom-in; transform-origin: 0 0; /* the zoom math in app.js relies on this origin */
 }
+.lightbox img.zoomed { cursor: zoom-out; }
 
 /* ---------------- Toast ---------------- */
 .toast {

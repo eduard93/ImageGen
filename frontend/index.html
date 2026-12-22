@@ -20,7 +20,7 @@
              @click="selectGeneration(g)">
           <div class="gen-thumb">
             <template x-if="g.images.length">
-              <img :src="g.images[0].url" alt="" />
+              <img loading="lazy" :src="g.images[0].url" alt="" />
             </template>
             <template x-if="!g.images.length">
               <span class="status-dot" :class="g.status"></span>
@@ -209,7 +209,7 @@
       <div class="lib-grid">
         <template x-for="img in library" :key="img.id">
           <figure class="lib-item">
-            <img :src="img.url" alt=""
+            <img loading="lazy" :src="img.url" alt=""
                  @click="libraryPicking ? pickFromLibrary(img) : openLightbox(img.url)" />
             <figcaption x-text="'@' + (img.library_name || '')"></figcaption>
             <div class="lib-actions">
@@ -297,9 +297,15 @@
     </div>
   </div>
 
-  <!-- Full-size image overlay. Click anywhere to close. -->
-  <div class="lightbox" x-show="lightbox" x-transition @click="lightbox = null">
-    <img :src="lightbox" alt="full size" />
+  <!-- Full-size image overlay. Click the image to zoom in/out, scroll to zoom,
+       drag to move around. Click the background or press Esc to close. -->
+  <div class="lightbox" x-show="lightbox" x-transition @wheel.prevent
+       @click.self="closeLightbox()" @keydown.escape.window="closeLightbox()">
+    <img :src="lightbox" alt="full size" draggable="false"
+         :class="{ zoomed: zoom.scale > 1 }"
+         :style="{ transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})` }"
+         @click="onZoomClick($event)" @wheel.prevent="onZoomWheel($event)"
+         @pointerdown="onDragStart($event)" @pointermove="onDragMove($event)" />
   </div>
 
   <!-- Tiny toast for errors/notices -->

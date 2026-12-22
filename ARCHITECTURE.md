@@ -53,7 +53,7 @@ web server — open `http://127.0.0.1:8001` and you get the whole app.
   `GET /api/generations/{id}` every few seconds until the job reaches a terminal
   state, updating both the sidebar entry and the open view.
 - **Modals** for the image library and settings; a full-screen **lightbox** for
-  viewing any image; a small toast for notices.
+  viewing any image (click/scroll to zoom, drag to move); a small toast for notices.
 - **Theme** (light/dark) is a persisted setting, applied by setting
   `data-theme` on `<html>`; all colors are CSS variables at the top of
   `styles.css`.

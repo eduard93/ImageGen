@@ -18,6 +18,8 @@ function app() {
     submitting: false,
     dragging: false,    // true while an image is dragged over the composer
     lightbox: null,     // image URL shown full-size in an overlay, or null
+    zoom: { scale: 1, x: 0, y: 0 },  // lightbox zoom level and offset in px
+    _drag: null,        // set while the mouse is held down on the lightbox image
     toast: "",
     _refSeq: 0,          // counter for default @Image<N> labels
     _pollTimers: {},     // gen id -> interval handle
@@ -373,7 +375,46 @@ function app() {
     },
 
     // ---- image lightbox (click any image to view full-size) ----
-    openLightbox(url) { this.lightbox = url; },
+    openLightbox(url) { this.resetZoom(); this.lightbox = url; },
+    closeLightbox() { this.lightbox = null; },  // clearing the URL also frees the image
+    resetZoom() { this.zoom = { scale: 1, x: 0, y: 0 }; },
+
+    // Change the zoom level, keeping the spot under the mouse in place.
+    zoomAt(event, scale) {
+      scale = Math.min(Math.max(scale, 1), 10);
+      if (scale === 1) { this.resetZoom(); return; }
+      const box = event.currentTarget.getBoundingClientRect();
+      const ratio = scale / this.zoom.scale;
+      this.zoom = {
+        scale,
+        x: this.zoom.x + (event.clientX - box.left) * (1 - ratio),
+        y: this.zoom.y + (event.clientY - box.top) * (1 - ratio),
+      };
+    },
+    // Click: zoom in on that spot, or go back to the normal view if zoomed.
+    onZoomClick(event) {
+      if (this._drag?.moved) return;  // this click is just the end of a drag
+      if (this.zoom.scale > 1) this.resetZoom();
+      else this.zoomAt(event, 2.5);
+    },
+    onZoomWheel(event) {
+      this.zoomAt(event, this.zoom.scale * Math.exp(-event.deltaY * 0.002));
+    },
+    // Drag to move around a zoomed-in image.
+    onDragStart(event) {
+      event.currentTarget.setPointerCapture(event.pointerId);
+      this._drag = { startX: event.clientX, startY: event.clientY,
+                     x: this.zoom.x, y: this.zoom.y, moved: false };
+    },
+    onDragMove(event) {
+      if (!this._drag || !event.buttons || this.zoom.scale === 1) return;
+      const dx = event.clientX - this._drag.startX;
+      const dy = event.clientY - this._drag.startY;
+      if (Math.hypot(dx, dy) > 4) this._drag.moved = true;  // ignore tiny jitters
+      if (!this._drag.moved) return;
+      this.zoom.x = this._drag.x + dx;
+      this.zoom.y = this._drag.y + dy;
+    },
 
     // ---- add an uploaded reference image to the library ----
     async saveRefToLibrary(ref) {
