@@ -27,6 +27,7 @@ function app() {
       await this.loadSettings();
       await this.loadGenerations();
       this.newGeneration();
+      await this.loadLibrary();  // so @mention can suggest library images right away
       // Resume polling for anything still running.
       this.generations.forEach((g) => {
         if (g.status === "pending" || g.status === "running") this.watch(g.id);
@@ -106,10 +107,11 @@ function app() {
       } else {
         this.composer.useSystem = false;
       }
-      for (const id of src.reference_image_ids) {
+      for (const [i, id] of src.reference_image_ids.entries()) {
         try {
           const img = await api(`/api/images/${id}`);
-          this.addRef(img);               // re-attach uploaded/library images
+          // Re-attach under the original label so the prompt's @mentions still match.
+          this.addRef(img, src.reference_labels[i]);
         } catch (_) { /* image may have been deleted; skip it */ }
       }
       this.$nextTick(() => this.$refs.prompt.focus());
@@ -138,9 +140,11 @@ function app() {
     },
 
     // ---- references (uploaded or picked from library) ----
-    addRef(img) {
-      // Library images use their custom name; uploads get @Image<N>.
-      const label = img.library_name || `Image${++this._refSeq}`;
+    addRef(img, label = img.library_name) {
+      // Library images use their custom name; uploads get the next free @Image<N>.
+      while (!label || this.composer.refs.some((r) => r.label === label)) {
+        label = `Image${++this._refSeq}`;
+      }
       this.composer.refs.push({
         key: `${img.id}-${label}`, id: img.id, label,
         url: img.url, inLibrary: !!img.in_library,
@@ -202,6 +206,7 @@ function app() {
         }
       }
       for (const img of this.library) {
+        if (this.composer.refs.some((r) => r.id === img.id)) continue; // listed above
         const name = img.library_name || "";
         if (name.toLowerCase().startsWith(q) && !seen.has(name)) {
           seen.add(name);
@@ -214,14 +219,15 @@ function app() {
     },
     applyMention(s) {
       // If a library suggestion isn't attached yet, attach it too.
-      if (!this.composer.refs.some((r) => r.id === s.id)) this.addRef({
+      let label = s.label;
+      if (!this.composer.refs.some((r) => r.id === s.id)) label = this.addRef({
         id: s.id, url: s.url, library_name: s.inLibrary ? s.label : null,
         in_library: s.inLibrary,
       });
       const el = this.$refs.prompt;
       const before = el.value.slice(0, this.mention.start);
       const after = el.value.slice(el.selectionStart);
-      el.value = `${before}@${s.label} ${after}`;
+      el.value = `${before}@${label} ${after}`;
       this.composer.prompt = el.value;
       this.mention.open = false;
       el.focus();
@@ -243,6 +249,7 @@ function app() {
           resolution: this.composer.resolution,
           num_images: this.composer.num_images,
           reference_image_ids: this.composer.refs.map((r) => r.id),
+          reference_labels: this.composer.refs.map((r) => r.label),
           system_instruction: (this.composer.useSystem && this.composer.systemInstruction.trim())
             ? this.composer.systemInstruction.trim() : null,
         };
@@ -377,8 +384,13 @@ function app() {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ library_name: name.trim() }),
         });
+        // Rename its @mentions in the prompt too (but not @Image10 for @Image1).
+        const old = ref.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        this.composer.prompt = this.composer.prompt.replace(
+          new RegExp(`@${old}(?![\\w-])`, "g"), () => `@${img.library_name}`);
         ref.inLibrary = true;
         ref.label = img.library_name;
+        await this.loadLibrary();
         this.notify(`Saved as @${img.library_name}`);
       } catch (err) { this.notify(err.message); }
     },

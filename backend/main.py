@@ -127,6 +127,7 @@ def _generation_row_to_out(conn, row) -> GenerationOut:
         status=row["status"],
         error=row["error"],
         reference_image_ids=json.loads(row["reference_image_ids"]),
+        reference_labels=json.loads(row["reference_labels"]),
         images=[_image_row_to_out(r) for r in img_rows],
         created_at=row["created_at"],
     )
@@ -213,7 +214,7 @@ async def _process_generation(gen_id: int, resume: bool = False) -> None:
         output_mime_type = "image/png" if use_vertex else None
 
         ref_ids = json.loads(gen["reference_image_ids"])
-        references = _resolve_reference_refs(ref_ids)
+        references = _resolve_reference_refs(ref_ids, json.loads(gen["reference_labels"]))
         request = gemini.build_request(
             gen["prompt"], references, gen["resolution"],
             gen["system_instruction"], person_generation, output_mime_type,
@@ -258,12 +259,14 @@ async def _process_generation(gen_id: int, resume: bool = False) -> None:
         _fail(gen_id, f"{type(exc).__name__}: {exc}")
 
 
-def _resolve_reference_refs(ref_ids: list[int]) -> list[tuple[str, Path]]:
+def _resolve_reference_refs(
+    ref_ids: list[int], labels: list[str]
+) -> list[tuple[str, Path]]:
     """Turn ordered reference ids into (label, path) pairs.
 
-    Labels mirror what the frontend shows: library images use their custom name,
-    unnamed uploads become Image1, Image2, … numbered by their position in the
-    reference list (same order the user attached them).
+    ``labels`` are the exact @labels the UI showed at submit time. If there are
+    none (older generations), guess them: library images use their custom name,
+    unnamed uploads become Image1, Image2, … in attach order.
     """
     if not ref_ids:
         return []
@@ -277,11 +280,13 @@ def _resolve_reference_refs(ref_ids: list[int]) -> list[tuple[str, Path]]:
 
     refs: list[tuple[str, Path]] = []
     upload_n = 0
-    for image_id in ref_ids:  # preserve attach order
+    for i, image_id in enumerate(ref_ids):  # preserve attach order
         row = by_id.get(image_id)
         if row is None:
             continue
-        if row["library_name"]:
+        if labels:
+            label = labels[i]
+        elif row["library_name"]:
             label = row["library_name"]
         else:
             upload_n += 1
@@ -423,6 +428,8 @@ def delete_image(image_id: int) -> dict:
 
 @app.post("/api/generations", response_model=GenerationOut)
 async def create_generation(body: GenerationCreate) -> GenerationOut:
+    if body.reference_labels and len(body.reference_labels) != len(body.reference_image_ids):
+        raise HTTPException(400, "reference_labels must match reference_image_ids.")
     with db.connect() as conn:
         # Validate referenced images exist.
         for image_id in body.reference_image_ids:
@@ -431,10 +438,12 @@ async def create_generation(body: GenerationCreate) -> GenerationOut:
         system_instruction = (body.system_instruction or "").strip() or None
         cur = conn.execute(
             "INSERT INTO generations(prompt, model, resolution, num_images, status, "
-            "reference_image_ids, system_instruction) VALUES(?, ?, ?, ?, 'pending', ?, ?)",
+            "reference_image_ids, reference_labels, system_instruction) "
+            "VALUES(?, ?, ?, ?, 'pending', ?, ?, ?)",
             (
                 body.prompt, body.model, body.resolution, body.num_images,
-                json.dumps(body.reference_image_ids), system_instruction,
+                json.dumps(body.reference_image_ids),
+                json.dumps(body.reference_labels), system_instruction,
             ),
         )
         conn.commit()

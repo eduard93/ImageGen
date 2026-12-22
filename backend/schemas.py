@@ -33,6 +33,8 @@ class GenerationCreate(BaseModel):
     resolution: str = "2K"
     num_images: int = Field(default=1, ge=1, le=8)
     reference_image_ids: list[int] = Field(default_factory=list)
+    # The @labels shown in the UI, one per reference image, in the same order.
+    reference_labels: list[str] = Field(default_factory=list)
     # Resolved system instruction to use for this generation, or None/empty to
     # disable it. The frontend fills this from the global default or a custom one.
     system_instruction: str | None = None
@@ -60,5 +62,6 @@ class GenerationOut(BaseModel):
     status: str
     error: str | None
     reference_image_ids: list[int]
+    reference_labels: list[str]  # empty for generations made before labels were stored
     images: list[ImageOut]
     created_at: str

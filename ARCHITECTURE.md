@@ -81,7 +81,7 @@ web server — open `http://127.0.0.1:8001` and you get the whole app.
   is in the DB.**
 - **`generations`** — one row per request: prompt, resolved system instruction,
   model, resolution, image count, status, error, the batch job name, and the
-  ordered list of reference image ids (JSON array).
+  ordered lists of reference image ids and their `@labels` (JSON arrays).
 - **`generation_images`** — links a generation to the images it produced.
 
 ## Image generation flow
@@ -114,9 +114,10 @@ web server — open `http://127.0.0.1:8001` and you get the whole app.
 References aren't left to positional guessing. In `build_request`, each image's
 bytes are preceded by a short text part — `Reference image @<label>:` — so the
 model sees an explicit association between the name the user typed and the
-following image. Labels are reconstructed on the backend to mirror what the UI
-shows: library images use their custom name; unnamed uploads become
-`Image1`, `Image2`, … in attach order.
+following image. The UI submits the exact labels it shows (library images use
+their custom name; unnamed uploads become `Image1`, `Image2`, …), and they are
+stored on the generation. Older generations without stored labels have them
+reconstructed from the library name / attach order.
 
 ### System instructions
 

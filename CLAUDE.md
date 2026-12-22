@@ -108,8 +108,9 @@ is used, so both stay usable.
 
 `build_request` interleaves a `Reference image @<label>:` text part before each
 image so the model honors named references instead of guessing by position.
-`_resolve_reference_refs` rebuilds labels to match the UI: library images use
-`library_name`; unnamed uploads become `Image1`, `Image2`, … in attach order.
+The UI sends its exact labels as `reference_labels` (stored on the generation).
+`_resolve_reference_refs` uses those, and only guesses labels for older rows that
+have none: `library_name`, else `Image1`, `Image2`, … in attach order.
 
 ## Debugging generations
 

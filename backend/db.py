@@ -52,6 +52,7 @@ CREATE TABLE IF NOT EXISTS generations (
     error               TEXT,
     batch_job_name      TEXT,                 -- Google batch job resource name
     reference_image_ids TEXT NOT NULL DEFAULT '[]',  -- JSON array of image ids
+    reference_labels    TEXT NOT NULL DEFAULT '[]',  -- JSON array of @labels, same order as the ids
     created_at          TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -86,6 +87,10 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE generations ADD COLUMN name TEXT")
     if "system_instruction" not in cols:
         conn.execute("ALTER TABLE generations ADD COLUMN system_instruction TEXT")
+    if "reference_labels" not in cols:
+        conn.execute(
+            "ALTER TABLE generations ADD COLUMN reference_labels TEXT NOT NULL DEFAULT '[]'"
+        )
 
 
 # --- settings helpers -------------------------------------------------------
