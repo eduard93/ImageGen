@@ -20,7 +20,7 @@
              @click="selectGeneration(g)">
           <div class="gen-thumb">
             <template x-if="g.images.length">
-              <img loading="lazy" :src="g.images[0].url" alt="" />
+              <img loading="lazy" :src="g.images[0].thumb_url" alt="" />
             </template>
             <template x-if="!g.images.length">
               <span class="status-dot" :class="g.status"></span>
@@ -67,7 +67,7 @@
             <div class="bubble-text" x-text="current.prompt"></div>
             <div class="ref-row" x-show="current.reference_image_ids.length">
               <template x-for="id in current.reference_image_ids" :key="id">
-                <img class="ref-thumb" :src="'/api/images/' + id + '/file'" alt="ref"
+                <img class="ref-thumb" :src="'/api/images/' + id + '/thumb'" alt="ref"
                      @click="openLightbox('/api/images/' + id + '/file')" />
               </template>
             </div>
@@ -91,7 +91,7 @@
               <div class="img-grid">
                 <template x-for="img in current.images" :key="img.id">
                   <figure class="result">
-                    <img :src="img.url" alt="result" @click="openLightbox(img.url)" />
+                    <img :src="img.thumb_url" alt="result" @click="openLightbox(img.url)" />
                     <button class="save-btn" @click="saveImage(img)"
                             title="Save to disk">⭳ Save</button>
                     <button class="save-btn secondary" @click="promptSaveToLibrary(img)">
@@ -120,7 +120,7 @@
       <div class="ref-strip" x-show="composer.refs.length">
         <template x-for="ref in composer.refs" :key="ref.key">
           <div class="chip">
-            <img :src="ref.url" alt="" @click.stop="openLightbox(ref.url)" />
+            <img :src="ref.thumb_url" alt="" @click.stop="openLightbox(ref.url)" />
             <span @click="insertMention(ref)" x-text="'@' + ref.label"></span>
             <button class="chip-lib" x-show="!ref.inLibrary" title="Add to library"
                     @click.stop="saveRefToLibrary(ref)">+lib</button>
@@ -145,7 +145,7 @@
         <div class="mention-pop" x-show="mention.open" x-transition>
           <template x-for="s in mention.matches" :key="s.key">
             <div class="mention-item" @mousedown.prevent="applyMention(s)">
-              <img :src="s.url" alt="" />
+              <img :src="s.thumb_url" alt="" />
               <span x-text="'@' + s.label"></span>
               <small x-show="s.inLibrary">library</small>
             </div>
@@ -209,7 +209,7 @@
       <div class="lib-grid">
         <template x-for="img in library" :key="img.id">
           <figure class="lib-item">
-            <img loading="lazy" :src="img.url" alt=""
+            <img loading="lazy" :src="img.thumb_url" alt=""
                  @click="libraryPicking ? pickFromLibrary(img) : openLightbox(img.url)" />
             <figcaption x-text="'@' + (img.library_name || '')"></figcaption>
             <div class="lib-actions">

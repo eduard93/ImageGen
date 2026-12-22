@@ -35,6 +35,7 @@ need throwaway state, use a temp path you created. Only touch files you created.
 | ALL Google/Gemini API calls | `backend/gemini.py` |
 | Routes + background job worker | `backend/main.py` |
 | SQLite schema + access | `backend/db.py` |
+| Thumbnails (cached in `data/thumbs/`) | `backend/thumbs.py` |
 | Paths + default settings | `backend/config.py` |
 | Request/response models | `backend/schemas.py` |
 | UI markup (Alpine bindings) | `frontend/index.html` |
@@ -103,6 +104,8 @@ is used, so both stay usable.
   `PRAGMA table_info`, `ALTER TABLE ADD COLUMN`). **Never** rewrite/drop tables;
   only add columns so existing databases upgrade in place.
 - Image **bytes live on disk** (`data/images/`); the DB stores only metadata.
+- In the UI, show `thumb_url` everywhere except the lightbox and Save, which use
+  the original `url`.
 
 ## Reference images & `@Name`
 

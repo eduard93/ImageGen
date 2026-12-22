@@ -49,6 +49,7 @@ class ImageOut(BaseModel):
     library_name: str | None
     created_at: str
     url: str  # convenience URL to fetch the bytes
+    thumb_url: str  # small preview of the same image
 
 
 class GenerationOut(BaseModel):

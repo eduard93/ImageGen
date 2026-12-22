@@ -12,12 +12,14 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 DATA_DIR = BASE_DIR / "data"
 IMAGES_DIR = DATA_DIR / "images"
+THUMBS_DIR = DATA_DIR / "thumbs"  # small previews; safe to delete, rebuilt on demand
 DB_PATH = DATA_DIR / "app.db"
 FRONTEND_DIR = BASE_DIR / "frontend"
 
 # Create the runtime folders on import so nothing else has to worry about it.
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 IMAGES_DIR.mkdir(parents=True, exist_ok=True)
+THUMBS_DIR.mkdir(parents=True, exist_ok=True)
 
 
 # --- Default settings -------------------------------------------------------

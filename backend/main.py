@@ -19,7 +19,7 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import config, db, gemini
+from . import config, db, gemini, thumbs
 from .schemas import (
     GenerationCreate,
     GenerationOut,
@@ -106,6 +106,7 @@ def _image_row_to_out(row) -> ImageOut:
         library_name=row["library_name"],
         created_at=row["created_at"],
         url=f"/api/images/{row['id']}/file",
+        thumb_url=f"/api/images/{row['id']}/thumb",
     )
 
 
@@ -376,6 +377,18 @@ def get_image_file(image_id: int) -> FileResponse:
     return FileResponse(path, media_type=row["mime_type"], filename=download_name)
 
 
+@app.get("/api/images/{image_id}/thumb")
+def get_image_thumb(image_id: int) -> FileResponse:
+    with db.connect() as conn:
+        row = conn.execute("SELECT * FROM images WHERE id = ?", (image_id,)).fetchone()
+    if row is None:
+        raise HTTPException(404, "Image not found")
+    thumb = thumbs.get_thumb(row["filename"])
+    if thumb is None:
+        return get_image_file(image_id)  # no preview possible: send the original
+    return FileResponse(thumb, media_type="image/webp")
+
+
 @app.post("/api/images/{image_id}/library", response_model=ImageOut)
 def add_to_library(image_id: int, body: LibraryUpdate) -> ImageOut:
     name = body.library_name.strip()
@@ -419,6 +432,7 @@ def delete_image(image_id: int) -> dict:
         conn.execute("DELETE FROM images WHERE id = ?", (image_id,))
         conn.commit()
     (config.IMAGES_DIR / row["filename"]).unlink(missing_ok=True)
+    thumbs.delete_thumb(row["filename"])
     return {"ok": True}
 
 

@@ -147,6 +147,8 @@ model chooses the output format).
 - **Startup backup:** every launch snapshots `data/app.db` into
   `data/backups/` (15 most recent kept) using SQLite's backup API. History is
   intended to be **persistent** — nothing is cleared on restart.
+- `data/thumbs/` holds small WebP previews, made on first view by `thumbs.py` and
+  shown everywhere except the lightbox and Save. It's a cache: safe to delete.
 - Image files live in `data/images/`; a full backup is `app.db` + that folder.
 
 ## Saving results

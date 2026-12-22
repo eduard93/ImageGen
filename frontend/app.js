@@ -149,7 +149,7 @@ function app() {
       }
       this.composer.refs.push({
         key: `${img.id}-${label}`, id: img.id, label,
-        url: img.url, inLibrary: !!img.in_library,
+        url: img.url, thumb_url: img.thumb_url, inLibrary: !!img.in_library,
       });
       return label;
     },
@@ -213,7 +213,7 @@ function app() {
         if (name.toLowerCase().startsWith(q) && !seen.has(name)) {
           seen.add(name);
           suggestions.push({ key: "lib" + img.id, id: img.id, label: name,
-                             url: img.url, inLibrary: true });
+                             url: img.url, thumb_url: img.thumb_url, inLibrary: true });
         }
       }
       this.mention.matches = suggestions.slice(0, 8);
@@ -223,8 +223,8 @@ function app() {
       // If a library suggestion isn't attached yet, attach it too.
       let label = s.label;
       if (!this.composer.refs.some((r) => r.id === s.id)) label = this.addRef({
-        id: s.id, url: s.url, library_name: s.inLibrary ? s.label : null,
-        in_library: s.inLibrary,
+        id: s.id, url: s.url, thumb_url: s.thumb_url,
+        library_name: s.inLibrary ? s.label : null, in_library: s.inLibrary,
       });
       const el = this.$refs.prompt;
       const before = el.value.slice(0, this.mention.start);
